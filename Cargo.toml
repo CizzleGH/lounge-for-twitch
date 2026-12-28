@@ -1,0 +1,27 @@
+[package]
+name = "lounge-twitch"
+version = "0.1.0"
+edition = "2021"
+description = "A controller-first Windows lounge for Twitch"
+
+[features]
+github-updates = ["dep:sha2", "dep:serde_json", "dep:self-replace"]
+
+[dependencies]
+self-replace = { version = "1.5.1", optional = true }
+sha2 = { version = "0.10", optional = true }
+serde_json = { version = "1", optional = true }
+ureq = { version = "2.12.1", default-features = false, features = ["tls"] }
+wry = "0.58"
+tao = "0.38"
+url = "2"
+open = "5"
+tempfile = "3"
+
+[build-dependencies]
+find-msvc-tools = "0.1.16"
+
+[profile.release]
+strip = true
+opt-level = "s"
+lto = "thin"
