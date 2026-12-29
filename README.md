@@ -28,7 +28,9 @@ Press **Y** for the on-screen keyboard. You can also type a channel name directl
 
 ### Watch live
 
-Press **A** to reveal hidden playback controls. Press **X** to show or hide Twitch chat. Choose **Twitch controls** for the full website player.
+Live chat opens on the right automatically. The entire video fits beside it at its original aspect ratio, so you may see black bars. Press **X** or **C** to hide chat and give the stream the full window. Lounge remembers your choice across live channels and restarts. Press the same button again to bring chat back. Past broadcasts start with chat closed.
+
+Press **A** to reveal hidden playback controls. Choose **Twitch controls** for the full website player.
 
 ![The Lounge player with a live Minecraft stream and the pause button selected](docs/playing.jpg)
 
@@ -69,4 +71,4 @@ To disable checks, set `LOUNGE_DISABLE_UPDATES=1` before launching. The two most
 
 Use current stable Rust for Windows MSVC, the Visual Studio C++ build tools and a Windows SDK. From PowerShell in this folder, run `.\Build.ps1`. The output is `dist\Lounge-for-Twitch-Windows-x64.exe`. Source builds default to manual updates. `.\Build.ps1 -GitHubUpdates` enables this project's release channel.
 
-Run `cargo test --locked --features github-updates` for navigation and updater tests and `node --test tests/catalog.test.cjs` for the directory and search tests. Node.js is only needed for those tests.
+Run `cargo test --locked --features github-updates` for navigation and updater tests and `node --test` for directory, search and chat tests. Node.js is only needed for those tests.

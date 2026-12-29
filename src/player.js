@@ -1,3 +1,45 @@
+// Live chat is opt-out. Replay chat has its own availability and stays manual.
+function sideChat(vod, render) {
+  const key = 'lounge-twitch:live-chat';
+  let wanted = !vod;
+  try {
+    if (!vod) wanted = localStorage.getItem(key) !== 'hidden';
+  } catch {
+    // The current player remains usable if browser storage is disabled.
+  }
+  let visible = false;
+  let requestedColumn;
+  function sync() {
+    const column = wanted && document.querySelector('.right-column');
+    const collapsed = column && column.classList.contains('right-column--collapsed');
+    if (collapsed && column !== requestedColumn) {
+      const expand = document.querySelector('[data-a-target=right-column__toggle-collapse-btn]');
+      if (expand) {
+        requestedColumn = column;
+        expand.click();
+      }
+    }
+    // Reserve space only after Twitch has mounted and expanded the panel.
+    const next = !!column && !column.classList.contains('right-column--collapsed');
+    if (!column || next) requestedColumn = undefined;
+    if (next !== visible) {
+      visible = next;
+      render(visible);
+    }
+  }
+  function set(open) {
+    wanted = open;
+    requestedColumn = undefined;
+    try {
+      if (!vod) localStorage.setItem(key, open ? 'shown' : 'hidden');
+    } catch {
+      // Keep the in-memory choice for the rest of this stream.
+    }
+    sync();
+  }
+  return { sync, toggle: () => set(!visible), hide: () => set(false) };
+}
+
 function watchMode() {
   const holder = document.querySelector('[data-a-target=video-player]');
   const video = holder?.querySelector('video');
@@ -65,17 +107,17 @@ function watchMode() {
     v.volume = Math.max(0, Math.min(1, v.volume + n));
     refresh();
   }
-  function chatView() {
-    const column = document.querySelector('.right-column');
-    if (!column) return siteMode();
-    if (!chat && column.classList.contains('right-column--collapsed')) {
-      document.querySelector('[data-a-target=right-column__toggle-collapse-btn]')?.click();
-    }
-    chat = !chat;
+  const panel = sideChat(vod, (visible) => {
+    chat = visible;
     rootEl.classList.toggle('lt-chat', chat);
     frame.classList.toggle('withChat', chat);
     refresh();
+  });
+  function onChatCollapse(event) {
+    if (chat && event.target.closest?.('[data-a-target=right-column__toggle-collapse-btn]'))
+      panel.hide();
   }
+  document.addEventListener('click', onChatCollapse, true);
   const controls = {};
   function add(id, title, icon, handler) {
     const b = button(
@@ -98,7 +140,7 @@ function watchMode() {
   add('mute', 'Mute', 'volume', mute);
   add('less', 'Volume down', 'minus', () => volume(-0.1));
   add('more', 'Volume up', 'plus', () => volume(0.1));
-  add('chat', 'Show chat', 'chat', chatView);
+  add('chat', 'Show chat', 'chat', panel.toggle);
   add('web', 'Twitch controls', 'sliders', siteMode);
   add('settings', 'Lounge settings', 'settings', settings);
   function setIcon(b, icon, title) {
@@ -175,7 +217,7 @@ function watchMode() {
       }
       if (k === 'menu') return settings();
       if (k === 'chat') {
-        chatView();
+        panel.toggle();
         show();
         return;
       }
@@ -200,6 +242,7 @@ function watchMode() {
       show();
     },
     dispose() {
+      document.removeEventListener('click', onChatCollapse, true);
       clearInterval(tick);
       clearTimeout(timer);
       rootEl.classList.remove('lt-watch', 'lt-chat');
@@ -221,6 +264,7 @@ function watchMode() {
     show();
   });
   rootEl.classList.add('lt-watch');
+  panel.sync();
   select(controls.toggle);
   show();
   tick = setInterval(() => {
@@ -228,7 +272,7 @@ function watchMode() {
       reset();
       return;
     }
-    if (chat && document.querySelector('.right-column--collapsed')) chatView();
+    panel.sync();
     if (!hidden && !document.hidden) refresh();
   }, 950);
   return controller;

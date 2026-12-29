@@ -75,12 +75,13 @@ shadow.append(style, layer);
 const nativeStyle = make('style');
 nativeStyle.textContent =
   'html.lt-watch [data-a-target=video-player]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;z-index:2147483600!important;background:black!important}' +
-  'html.lt-watch.lt-chat [data-a-target=video-player]{width:74vw!important}' +
+  'html.lt-watch.lt-chat{--lt-chat-width:clamp(min(310px,38vw),26vw,560px)}' +
+  'html.lt-watch.lt-chat [data-a-target=video-player]{width:calc(100vw - var(--lt-chat-width))!important}' +
   'html.lt-watch [data-a-target=video-player] .video-player__container{max-height:none!important;height:100%!important}' +
   'html.lt-chat :is(div,section,main):has(.right-column){transform:none!important;contain:none!important;isolation:auto!important;z-index:auto!important}' +
-  'html.lt-chat .right-column:not(.right-column--collapsed){position:fixed!important;inset:0 0 0 auto!important;width:26vw!important;height:100vh!important;z-index:2147483601!important;background:#18181b}' +
+  'html.lt-chat .right-column:not(.right-column--collapsed){position:fixed!important;inset:0 0 0 auto!important;width:var(--lt-chat-width)!important;height:100vh!important;z-index:2147483601!important;background:#18181b}' +
   'html.lt-chat .channel-root__right-column{width:100%!important;transform:none!important}' +
-  'html.lt-chat .right-column .chat-shell{width:26vw!important;height:100vh!important}' +
+  'html.lt-chat .right-column .chat-shell{width:100%!important;min-width:0!important;height:100vh!important}' +
   'html.lt-chat .right-column .chat-line__message{font-size:clamp(15px,1vw,23px);line-height:1.4}' +
   'html.lt-watch [data-a-target=video-player] video{object-fit:contain!important}' +
   'html.lt-watch [data-a-target=player-controls]{opacity:0!important}' +

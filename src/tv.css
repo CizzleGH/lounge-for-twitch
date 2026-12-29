@@ -531,7 +531,7 @@ h2 {
   cursor: none;
 }
 .watch.withChat {
-  right: 26vw;
+  right: var(--lt-chat-width);
 }
 .watchTitle {
   position: absolute;
