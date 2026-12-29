@@ -93,8 +93,7 @@ img {
   z-index: 2;
 }
 .brand,
-.info .eyebrow,
-.watchName {
+.info .eyebrow {
   display: flex;
   align-items: center;
   gap: 0.6em;
@@ -519,101 +518,284 @@ h2 {
   white-space: nowrap;
 }
 .watch {
+  --unit: min(1vw, 1.9vh);
+  --edge: 3.75vw;
+  font:
+    500 calc(1.32 * var(--unit)) / 1.22 Arial,
+    sans-serif;
   position: fixed;
   inset: 0;
-  background: linear-gradient(#000c, transparent 29%, transparent 55%, #000e);
-  transition:
-    opacity 0.25s,
-    right 0.22s;
+  background: linear-gradient(#0006, transparent 32%, #0002 50%, #000e 91%, #000f), #0004;
+  transition: opacity 0.24s ease-out;
 }
 .watch.asleep {
   opacity: 0;
   cursor: none;
 }
+.watch.asleep button,
+.watch.asleep .track {
+  pointer-events: none;
+}
 .watch.withChat {
   right: var(--lt-chat-width);
 }
-.watchTitle {
-  position: absolute;
-  top: 6vh;
-  left: var(--g);
-  width: 80%;
-  text-shadow: 0 2px 6px #000;
-}
-.watchName strong {
-  font-size: 1.8em;
-  letter-spacing: -0.03em;
-}
-.watchSubject {
-  font-size: 1.16em;
+.tvControl,
+.choice {
+  height: 2.6em;
+  padding: 0 0.85em;
+  background: #ffffff26;
+  border-radius: 0.32em;
+  color: #efeff1;
   font-weight: 600;
+  gap: 0.48em;
+}
+.tvControl.focus,
+.choice.focus {
+  color: #0e0e10;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.16em #0e0e10,
+    0 0 0 0.32em var(--purple);
+}
+.tvControl svg {
+  width: 1.5em;
+  height: 1.5em;
+  stroke-width: 2.3;
+}
+.watch .goBack {
+  position: absolute;
+  top: 5vh;
+  left: var(--edge);
+}
+.watch .goBack svg {
+  width: 1.25em;
+}
+.watch .channel {
+  position: absolute;
+  left: calc(var(--edge) + 0.16em);
+  bottom: 14.35vh;
+  width: 4.3em;
+  height: 4.3em;
+  transform: translateY(50%);
+  border-radius: 50%;
+  padding: 0;
+  background: #24242b;
+}
+.streamAvatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.channel .liveTag {
+  position: absolute;
+  bottom: -0.14em;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 700;
+  padding: 0.15em 0.34em;
+  line-height: 1.15;
+  font-size: 0.84em;
+  border: 0.15em solid #0e0e10;
+  border-radius: 0.28em;
+  color: white;
+}
+.streamInfo {
+  position: absolute;
+  left: calc(var(--edge) + 6.04em);
+  bottom: 14.35vh;
+  transform: translateY(50%);
+  right: calc(var(--edge) + 13.6em);
+  color: #fff;
+  font-weight: 700;
+  font-family: Arial, sans-serif;
+}
+.streamInfo > * {
+  display: block;
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
 }
-.watchMeta {
-  margin-top: 0.4em;
-  color: #efeff1;
+.streamInfo .watchMeta {
+  font-size: 0.91em;
+  font-weight: 400;
+  color: #c9c9ce;
+  line-height: 1.4;
+}
+.streamInfo:not(.replay) .audience {
+  color: #ff9696;
+}
+.streamInfo .channelHint,
+.profileHint :is(div:not(.channelHint)) {
+  display: none;
+}
+.streamInfo.profileHint {
+  width: fit-content;
+  max-width: 43%;
+  background: #efeff1;
+  color: #0e0e10;
+  border-radius: 0.35em;
+  padding: 0.7em;
+}
+.streamInfo.profileHint:before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: inherit;
+  width: 1.1em;
+  height: 1.1em;
+}
+.profileHint .channelHint {
+  display: block;
+  font-weight: 400;
+  position: relative;
+}
+.watch .follow {
+  position: absolute;
+  right: calc(var(--edge) + 0.7em);
+  bottom: 16vh;
+}
+.following svg {
+  fill: currentColor;
 }
 .transport {
   position: absolute;
-  bottom: 10vh;
-  left: 0;
-  right: 0;
+  bottom: 9.7vh;
+  right: calc(var(--edge) + 0.7em);
+  transform: translateY(50%);
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.65vw;
+  gap: 1.55em;
 }
-.transportButton {
-  background: #24242bc9;
-  width: 4.1vw;
-  height: 4.1vw;
-  border-radius: 50%;
+.transport button {
+  width: 2.6em;
+  padding: 0;
 }
-.transportButton svg {
-  width: 2.08vw;
-  height: 2.08vw;
+.transport button:not(.focus) {
+  background: transparent;
 }
-.transportButton[data-key='toggle'] {
-  width: 5vw;
-  height: 5vw;
-  background: #9147ff;
-}
-.transportButton.focus {
-  background: #fff;
-  color: #0e0e10;
-  transform: scale(1.08);
-}
-.actionName {
+.watch .join {
   position: absolute;
-  bottom: 4.5vh;
-  width: 100%;
-  text-align: center;
-  font-size: 1.1em;
-  font-weight: 650;
+  left: calc(100% + var(--lt-chat-width) / 2);
+  transform: translateX(-50%);
+  bottom: 1.65vh;
+  white-space: nowrap;
+  max-width: calc(var(--lt-chat-width) - 12px);
+  font-size: min(1em, calc(var(--lt-chat-width) / 17));
+}
+.join svg {
+  width: 1.15em;
+}
+.watch .playback {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 5em;
+  height: 5em;
+  background: transparent;
+  color: #fffd;
+  padding: 0;
+  box-shadow: none;
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.playback svg {
+  width: 4.5em;
+  height: 4.5em;
+}
+.watch .playback.paused,
+.watch .playback:hover {
+  opacity: 1;
+}
+.watch:has(.playback.focus) .played:after {
+  box-shadow:
+    0 0 0 0.14em #0e0e10,
+    0 0 0 0.29em var(--purple);
 }
 .timeline {
   position: absolute;
-  bottom: 22vh;
-  left: var(--g);
-  right: var(--g);
+  bottom: 29.8%;
+  left: var(--edge);
+  right: var(--edge);
   display: flex;
   align-items: center;
-  gap: 1em;
+  gap: 1.25em;
+  font-size: 0.94em;
   font-variant-numeric: tabular-nums;
 }
 .track {
-  height: 0.42em;
-  border-radius: 1em;
-  background: #ffffff70;
+  height: 0.35em;
+  background: #ffffff45;
   flex: 1;
   cursor: pointer;
+  position: relative;
+}
+.track:before {
+  content: '';
+  position: absolute;
+  inset: -1em 0;
 }
 .played {
+  background: #9147ff;
   height: 100%;
-  background: #a970ff;
-  border-radius: inherit;
+  position: relative;
+}
+.played:after {
+  position: absolute;
+  content: '';
+  right: 0;
+  top: 50%;
+  transform: translate(50%, -50%);
+  width: 1.18em;
+  height: 1.18em;
+  border-radius: 50%;
+  background: white;
+}
+.played span {
+  position: absolute;
+  right: 0;
+  top: 1.35em;
+  transform: translateX(50%);
+}
+.popup {
+  position: absolute;
+  bottom: calc(9.7vh + 2.18em);
+  right: calc(var(--edge) + 0.3em);
+  padding: 0.65em;
+  border-radius: 0.44em;
+  background: #18181b;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32em;
+  box-shadow: 0 0.2em 1.5em #0005;
+  animation: rise 0.18s ease-out;
+  max-height: 76vh;
+  overflow-y: auto;
+}
+.popup.resolutions {
+  right: calc(var(--edge) + 2.7em);
+}
+.choice {
+  justify-content: flex-start;
+  background: transparent;
+  flex-shrink: 0;
+}
+.resolutions .choice {
+  justify-content: center;
+  min-width: 5em;
+}
+.watch:has(.popup:not([hidden])) .tvControl {
+  pointer-events: none;
+}
+.playerNotice {
+  position: absolute;
+  left: 50%;
+  top: 10%;
+  transform: translateX(-50%);
+  padding: 0.6em 0.9em;
+  border-radius: 0.32em;
+  background: #18181be6;
 }
 @keyframes fade {
   from {

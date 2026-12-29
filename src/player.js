@@ -47,30 +47,33 @@ function watchMode() {
   clearTimeout(fallback);
   let chat = false,
     timer,
-    hidden = false,
-    lastTitle,
     tick,
-    focusKey = 'toggle';
+    hidden = false;
+  const vod = location.pathname.startsWith('/videos/');
   const native = (target) => holder.querySelector('[data-a-target="' + target + '"]');
-  const tools = make('div', 'transport');
   const frame = make('section', 'watch');
-  const header = make('div', 'watchTitle');
+  const info = make('div', vod ? 'streamInfo replay' : 'streamInfo');
   const name = make('strong'),
-    subject = make('div', 'watchSubject');
-  const meta = make('div', 'watchMeta');
+    subject = make('div'),
+    meta = make('div', 'watchMeta');
+  const hint = make('div', 'channelHint');
+  info.append(name, subject, meta, hint);
+  const avatar = image('', 'streamAvatar');
+  const label = make('div', 'liveTag', 'LIVE');
+  label.hidden = vod;
   const timeline = make('div', 'timeline'),
     elapsed = make('span'),
     track = make('div', 'track');
   const played = make('div', 'played'),
     duration = make('span');
-  const caption = make('div', 'actionName');
   track.append(played);
-  timeline.append(elapsed, track, duration);
-  const label = make('div', 'liveTag', 'LIVE');
-  const top = make('div', 'watchName');
-  top.append(label, name);
-  header.append(top, subject, meta);
-  frame.append(header, timeline, tools, caption);
+  played.append(elapsed);
+  timeline.append(track, duration);
+  timeline.hidden = !vod;
+  const tools = make('div', 'transport');
+  const toast = make('div', 'playerNotice');
+  toast.hidden = true;
+  frame.append(info, timeline, tools, toast);
   layer.replaceChildren(frame);
   const time = (value) => {
     const t = Math.max(0, Math.floor(value || 0));
@@ -79,7 +82,6 @@ function watchMode() {
       .map((p, i) => (i ? String(p).padStart(2, '0') : String(p)))
       .join(':');
   };
-  const vod = location.pathname.startsWith('/videos/');
   const getVideo = () => holder.querySelector('video');
   function toggle() {
     const button = native('player-play-pause-button');
@@ -105,6 +107,7 @@ function watchMode() {
     if (!v) return;
     if (v.muted && n > 0) v.muted = false;
     v.volume = Math.max(0, Math.min(1, v.volume + n));
+    notice('Volume ' + Math.round(v.volume * 100) + '%');
     refresh();
   }
   const panel = sideChat(vod, (visible) => {
@@ -119,90 +122,275 @@ function watchMode() {
   }
   document.addEventListener('click', onChatCollapse, true);
   const controls = {};
-  function add(id, title, icon, handler) {
+  function add(id, title, icon, handler, parent = frame, withText = false) {
     const b = button(
       title,
       () => {
         handler();
         show();
       },
-      'transportButton',
+      'tvControl ' + id,
       icon,
+      withText,
     );
     b.dataset.key = id;
     controls[id] = b;
-    tools.append(b);
+    parent.append(b);
+    return b;
   }
-  add('back', 'Back', 'back', back);
-  if (vod) add('prev', 'Back 10 seconds', 'rewind', () => seek(-10));
-  add('toggle', 'Pause', 'pause', toggle);
-  if (vod) add('next', 'Forward 10 seconds', 'forward', () => seek(10));
-  add('mute', 'Mute', 'volume', mute);
-  add('less', 'Volume down', 'minus', () => volume(-0.1));
-  add('more', 'Volume up', 'plus', () => volume(0.1));
-  add('chat', 'Show chat', 'chat', panel.toggle);
-  add('web', 'Twitch controls', 'sliders', siteMode);
-  add('settings', 'Lounge settings', 'settings', settings);
-  function setIcon(b, icon, title) {
-    if (b.getAttribute('aria-label') === title) return;
-    b.replaceChildren(svg(icon));
-    b.setAttribute('aria-label', title);
+  const channelImage = () =>
+    document.querySelector(
+      'main img[src*="profile_image"], main img[src*="user_pictures"],main .tw-avatar img',
+    );
+  function profile() {
+    const link = localPath(channelImage()?.closest('a')) || (!vod && location.pathname);
+    if (link && /^\/[\w]+\/?$/.test(link)) navigate(link.replace(/\/$/, '') + '/videos');
+    else siteMode();
+  }
+  const followTarget = () =>
+    document.querySelector('[data-a-target="follow-button"],[data-a-target="unfollow-button"]');
+  function follow() {
+    if (document.querySelector('[data-a-target=login-button]')) return signIn();
+    const target = followTarget();
+    if (!target) return siteMode();
+    target.click();
+  }
+  const goBack = add('goBack', 'Go Back', 'left', back, frame, true);
+  const channel = add('channel', 'Channel profile', null, profile);
+  channel.replaceChildren(avatar, label);
+  const followButton = add('follow', 'Follow', 'heart', follow, frame, true);
+  const more = add('more', 'More', 'dots', showMore, tools);
+  const quality = add('quality', 'Video quality', 'settings', showQuality, tools);
+  const sidebar = add('sidebar', 'Show chat', 'sidebar', panel.toggle, tools);
+  sidebar.hidden = vod;
+  const join = add(
+    'join',
+    'Join the conversation',
+    'mobile',
+    () => {
+      if (document.querySelector('[data-a-target=login-button]')) return signIn();
+      siteMode();
+      document.querySelector('[data-a-target=chat-input-text]')?.focus();
+    },
+    frame,
+    true,
+  );
+  join.hidden = true;
+  const playback = add('playback', 'Pause', 'pause', toggle);
+  const popup = make('div', 'popup');
+  popup.hidden = true;
+  frame.append(popup);
+  let anchor, qualityTimer, toastTimer;
+  const nativeMenu = () => document.querySelector('[data-a-target=player-settings-menu]');
+  function closePopup(restore = true) {
+    clearTimeout(qualityTimer);
+    if (anchor === quality && nativeMenu()) native('player-settings-button')?.click();
+    popup.hidden = true;
+    popup.replaceChildren();
+    const previous = anchor;
+    anchor = null;
+    if (restore && previous) select(previous);
+  }
+  function openPopup(control) {
+    clearTimeout(timer);
+    anchor = control;
+    popup.hidden = false;
+    popup.classList.toggle('resolutions', control === quality);
+  }
+  function choice(title, action, icon, stay = false) {
+    const b = button(
+      title,
+      () => {
+        if (!stay) closePopup();
+        action();
+        show();
+      },
+      'choice',
+      icon,
+      true,
+    );
+    popup.append(b);
+    return b;
+  }
+  function showMore() {
+    openPopup(more);
+    const v = getVideo();
+    const first = choice(v.paused ? 'Play' : 'Pause', toggle, v.paused ? 'play' : 'pause');
+    if (vod) {
+      choice('Back 10 seconds', () => seek(-10), 'rewind');
+      choice('Forward 10 seconds', () => seek(10), 'forward');
+      choice(chat ? 'Hide replay chat' : 'Show replay chat', panel.toggle, 'sidebar');
+    }
+    choice(v.muted ? 'Unmute' : 'Mute', mute, v.muted ? 'muted' : 'volume');
+    choice('Volume up', () => volume(0.1), 'plus', true);
+    choice('Volume down', () => volume(-0.1), 'minus', true);
+    choice('Twitch controls', siteMode, 'sliders');
+    choice('Lounge settings', settings, 'settings');
+    select(first);
+  }
+  function showQuality() {
+    openPopup(quality);
+    // Let Twitch supply the actual renditions available for this broadcast.
+    const settingsButton = native('player-settings-button');
+    if (!nativeMenu()) settingsButton?.click();
+    popup.textContent = 'Loading…';
+    let entered = false,
+      attempts = 0;
+    function read() {
+      if (anchor !== quality) return;
+      const menu = nativeMenu();
+      const options = menu?.querySelectorAll(
+        '[data-a-target=player-settings-submenu-quality-option]',
+      );
+      if (options?.length) {
+        popup.replaceChildren();
+        let selected;
+        for (const option of options) {
+          const radio = option.querySelector('input');
+          const b = choice(
+            textOf(option).replace(/\s*\(Source\)$/i, ''),
+            () => {
+              if (radio?.isConnected) radio.click();
+              closePopup();
+            },
+            null,
+            true,
+          );
+          if (radio?.checked) selected = b;
+        }
+        select(selected || popup.firstElementChild);
+        return;
+      }
+      const item = menu?.querySelector('[data-a-target=player-settings-menu-item-quality]');
+      if (item && !entered) {
+        entered = true;
+        item.click();
+      }
+      if (++attempts < 20) qualityTimer = setTimeout(read, 90);
+      else {
+        popup.replaceChildren();
+        select(choice('Twitch controls', siteMode, 'sliders'));
+      }
+    }
+    read();
+  }
+  function notice(text) {
+    toast.textContent = text;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toast.hidden = true), 1550);
   }
   function refresh() {
     const v = getVideo();
     if (!v || !holder.isConnected) return;
-    const title = textOf(
-      document.querySelector('[data-a-target=stream-title],[data-test-selector=stream-title]'),
-    );
-    if (title !== lastTitle || !name.textContent) {
-      lastTitle = title;
-      name.textContent =
-        textOf(document.querySelector('main h1')) ||
-        (vod ? 'Past broadcast' : location.pathname.slice(1));
-      subject.textContent = title;
+    const pic = channelImage();
+    if (pic?.src && avatar.src !== pic.src) {
+      avatar.hidden = false;
+      avatar.src = pic.src;
     }
-    const count = textOf(
+    const streamer =
+      textOf(document.querySelector('main h1')) ||
+      pic?.alt ||
+      (!vod ? location.pathname.slice(1) : 'Past broadcast');
+    if (name.textContent !== streamer) {
+      name.textContent = streamer;
+      hint.textContent = 'Go to ' + streamer + "'s profile…";
+    }
+    const title = vod
+      ? document.title.replace(/ - Twitch$/, '')
+      : textOf(
+          document.querySelector(
+            '[data-a-target=stream-title],[data-test-selector=stream-title],main h2',
+          ),
+        );
+    if (subject.textContent !== title) subject.textContent = title;
+    const replayGame = vod && document.querySelector('[data-a-target=video-info-game-boxart-link]');
+    const count = vod
+      ? textOf(replayGame?.parentElement?.lastElementChild)
+      : textOf(
+          document.querySelector(
+            '[data-a-target=animated-channel-viewers-count],[data-test-selector=animated-channel-viewers-count]',
+          ),
+        );
+    const category = textOf(
       document.querySelector(
-        '[data-a-target=animated-channel-viewers-count],[data-test-selector=animated-channel-viewers-count]',
+        '[data-a-target=stream-game-link],main a[href^="/directory/category/"]',
       ),
     );
-    meta.textContent = [
-      textOf(document.querySelector('[data-a-target=stream-game-link]')),
-      count && (/view/i.test(count) ? count : count + ' viewers'),
-    ]
-      .filter(Boolean)
-      .join('   •   ');
-    label.hidden = vod;
-    timeline.hidden = !vod;
-    if (vod && Number.isFinite(v.duration)) {
+    const stamp = textOf(
+      vod
+        ? document.querySelector('.timestamp-metadata__bar')?.parentElement
+        : document.querySelector('.live-time [aria-hidden=true]'),
+    );
+    const details = [category, stamp].filter(Boolean);
+    const viewers = vod
+      ? count !== category
+        ? count
+        : ''
+      : count && (/view/i.test(count) ? count : count + ' viewers');
+    const summary = [...details, viewers].filter(Boolean).join(' | ');
+    if (meta.textContent !== summary) {
+      meta.textContent = details.join(' | ');
+      if (viewers) meta.append(details.length ? ' | ' : '', make('span', 'audience', viewers));
+    }
+    if (vod && Number.isFinite(v.duration) && v.duration > 0) {
       played.style.width = (100 * v.currentTime) / v.duration + '%';
       elapsed.textContent = time(v.currentTime);
       duration.textContent = time(v.duration);
     }
-    setIcon(controls.toggle, v.paused ? 'play' : 'pause', v.paused ? 'Play' : 'Pause');
-    const silent = v.muted || !v.volume;
-    setIcon(controls.mute, silent ? 'muted' : 'volume', silent ? 'Unmute' : 'Mute');
-    setIcon(controls.chat, 'chat', chat ? 'Hide chat' : 'Show chat');
-    if (tools.contains(current)) focusKey = current.dataset.key;
-    caption.textContent =
-      controls[focusKey].getAttribute('aria-label') +
-      (['more', 'less', 'mute'].includes(focusKey)
-        ? '  ·  ' + Math.round(v.volume * 100) + '%'
-        : '');
+    const following = followTarget()?.dataset.aTarget === 'unfollow-button';
+    followButton.classList.toggle('following', following);
+    const followText = following ? 'Following' : 'Follow';
+    if (followButton.textContent !== followText) {
+      followButton.lastChild.textContent = followText;
+      followButton.setAttribute('aria-label', following ? 'Unfollow' : followText);
+    }
+    const action = v.paused ? 'Play' : 'Pause';
+    if (playback.getAttribute('aria-label') !== action) {
+      playback.setAttribute('aria-label', action);
+      playback.replaceChildren(svg(v.paused ? 'play' : 'pause'));
+    }
+    playback.classList.toggle('paused', v.paused);
+    sidebar.setAttribute('aria-label', chat ? 'Hide chat' : 'Show chat');
+    join.hidden = !chat;
+    if (!chat && current === join) select(vod ? quality : sidebar);
+    info.classList.toggle('profileHint', current === channel);
   }
   function hide() {
-    if (dialog) return;
+    if (dialog || anchor) return;
     hidden = true;
     frame.classList.add('asleep');
   }
   function show() {
     if (dialog || nativeMode) return;
     clearTimeout(timer);
-    if (hidden || !tools.contains(current)) select(controls.toggle);
+    if (hidden || !frame.contains(current)) select(playback);
     hidden = false;
     frame.classList.remove('asleep');
     refresh();
-    if (!getVideo()?.paused) timer = setTimeout(hide, 3700);
+    if (!getVideo()?.paused && !anchor) timer = setTimeout(hide, 4500);
+  }
+  function direction(k) {
+    if (anchor) {
+      if (k === 'up' || k === 'down') move(k, popup);
+      else closePopup();
+      return;
+    }
+    if (vod && current === playback && (k === 'left' || k === 'right')) {
+      seek(k === 'left' ? -10 : 10);
+      return;
+    }
+    const path = {
+      playback: { up: goBack, left: channel, right: followButton, down: more },
+      goBack: { down: vod ? playback : channel, right: followButton },
+      channel: { up: vod ? playback : goBack, right: followButton, down: more },
+      follow: { left: channel, up: vod ? playback : goBack, down: more, right: chat ? join : null },
+      more: { left: channel, right: quality, up: followButton },
+      quality: { left: more, right: vod ? (chat ? join : null) : sidebar, up: followButton },
+      sidebar: { left: quality, right: chat ? join : null, up: followButton },
+      join: { left: vod ? quality : sidebar, up: followButton },
+    };
+    select(path[current?.dataset.key]?.[k]);
   }
   const controller = {
     frame,
@@ -211,18 +399,21 @@ function watchMode() {
     hidden: () => hidden,
     input(k) {
       if (k === 'back') {
-        if (!hidden) hide();
+        if (anchor) {
+          closePopup();
+          show();
+        } else if (!hidden) hide();
         else back();
         return;
       }
-      if (k === 'menu') return settings();
-      if (k === 'chat') {
-        panel.toggle();
-        show();
-        return;
+      if (k === 'menu') {
+        if (anchor) closePopup();
+        return settings();
       }
-      if (k === 'play') {
-        toggle();
+      if (k === 'chat' || k === 'play') {
+        if (anchor) closePopup();
+        if (k === 'chat') panel.toggle();
+        else toggle();
         show();
         return;
       }
@@ -234,14 +425,16 @@ function watchMode() {
       }
       if (hidden) {
         show();
-        return;
+        if (k === 'ok') return;
       }
-      if (k === 'ok') current?.click();
-      else if (k === 'up' || k === 'down') volume(k === 'up' ? 0.1 : -0.1);
-      else if (k === 'left' || k === 'right') move(k, tools);
+      if (k === 'ok') {
+        if (!anchor || popup.contains(current)) current?.click();
+      } else direction(k);
       show();
     },
     dispose() {
+      closePopup(false);
+      clearTimeout(toastTimer);
       document.removeEventListener('click', onChatCollapse, true);
       clearInterval(tick);
       clearTimeout(timer);
@@ -250,7 +443,11 @@ function watchMode() {
     },
   };
   frame.addEventListener('click', (e) => {
-    if (!e.target.closest('button')) hidden ? show() : hide();
+    if (e.target.closest('button,.popup')) return;
+    if (anchor) {
+      closePopup();
+      show();
+    } else hidden ? show() : hide();
   });
   frame.addEventListener('pointermove', (e) => {
     if (e.movementX || e.movementY) show();
@@ -265,7 +462,7 @@ function watchMode() {
   });
   rootEl.classList.add('lt-watch');
   panel.sync();
-  select(controls.toggle);
+  select(playback);
   show();
   tick = setInterval(() => {
     if (!holder.isConnected || !getVideo()) {

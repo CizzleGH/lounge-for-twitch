@@ -1,4 +1,7 @@
 const paths = {
+  dots: 'M12 4a1 1 0 1 0 .01 0M12 12a1 1 0 1 0 .01 0M12 20a1 1 0 1 0 .01 0',
+  sidebar: 'M3 4h18v16H3zM14 4v16',
+  mobile: 'M6 2h12v20H6zM11 19h2',
   logo: 'M4 2h18v12l-6 6h-5l-4 3v-3H2V4zm3 2v13h3v2l2-2h4l4-4V4zM11 7h2v6h-2zm5 0h2v6h-2z',
   home: 'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
   browse: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -75,14 +78,17 @@ shadow.append(style, layer);
 const nativeStyle = make('style');
 nativeStyle.textContent =
   'html.lt-watch [data-a-target=video-player]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;z-index:2147483600!important;background:black!important}' +
-  'html.lt-watch.lt-chat{--lt-chat-width:clamp(min(310px,38vw),26vw,560px)}' +
+  'html.lt-watch.lt-chat{--lt-chat-width:clamp(min(310px,38vw),25vw,720px)}' +
   'html.lt-watch.lt-chat [data-a-target=video-player]{width:calc(100vw - var(--lt-chat-width))!important}' +
   'html.lt-watch [data-a-target=video-player] .video-player__container{max-height:none!important;height:100%!important}' +
   'html.lt-chat :is(div,section,main):has(.right-column){transform:none!important;contain:none!important;isolation:auto!important;z-index:auto!important}' +
   'html.lt-chat .right-column:not(.right-column--collapsed){position:fixed!important;inset:0 0 0 auto!important;width:var(--lt-chat-width)!important;height:100vh!important;z-index:2147483601!important;background:#18181b}' +
   'html.lt-chat .channel-root__right-column{width:100%!important;transform:none!important}' +
   'html.lt-chat .right-column .chat-shell{width:100%!important;min-width:0!important;height:100vh!important}' +
-  'html.lt-chat .right-column .chat-line__message{font-size:clamp(15px,1vw,23px);line-height:1.4}' +
+  'html.lt-chat .right-column :is(.stream-chat-header,.chat-input){display:none!important}' +
+  'html.lt-chat .right-column .chat-shell{padding-bottom:8.8vh!important;box-sizing:border-box!important}' +
+  'html.lt-chat .right-column .chat-line__message{font-size:clamp(15px,1.18vw,32px);line-height:1.26;padding:.25em 1.15em}' +
+  'html.lt-watch :is([data-a-target=player-settings-menu],.ReactModal__Overlay:has([data-a-target=player-settings-menu])){visibility:hidden!important;pointer-events:none!important}' +
   'html.lt-watch [data-a-target=video-player] video{object-fit:contain!important}' +
   'html.lt-watch [data-a-target=player-controls]{opacity:0!important}' +
   'html.lt-watch :is(main,div,section):has([data-a-target=video-player]){transform:none!important;contain:none!important;filter:none!important;isolation:auto!important;will-change:auto!important;overflow:visible!important;z-index:auto!important}' +
@@ -104,7 +110,7 @@ let current,
 const keyOf = () => 'lt-focus:' + location.pathname;
 const overlaid = () =>
   document.querySelector(
-    '[role=dialog][aria-modal=true],.ReactModal__Content,[data-a-target=consent-banner],[data-a-target=consent-banner-accept]',
+    '[role=dialog][aria-modal=true],.ReactModal__Content:not([aria-labelledby=active-settings-menu-header]),[data-a-target=consent-banner],[data-a-target=consent-banner-accept]',
   );
 function select(b, scroll = true) {
   if (!b || b.disabled || b === current) return;
@@ -699,9 +705,9 @@ function input(k) {
     if (['left', 'right', 'up', 'down'].includes(k)) move(k);
     return;
   }
+  if (player) return player.input(k);
   if (k === 'menu') return settings();
   if (nativeMode) return nativeInput(k);
-  if (player) return player.input(k);
   if (k === 'back') return back();
   if (k === 'search') return showSearch();
   if (k === 'ok') return current?.click();

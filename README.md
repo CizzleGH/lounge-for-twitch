@@ -30,9 +30,15 @@ Press **Y** for the on-screen keyboard. You can also type a channel name directl
 
 Live chat opens on the right automatically. The entire video fits beside it at its original aspect ratio, so you may see black bars. Press **X** or **C** to hide chat and give the stream the full window. Lounge remembers your choice across live channels and restarts. Press the same button again to bring chat back. Past broadcasts start with chat closed.
 
-Press **A** to reveal hidden playback controls. Choose **Twitch controls** for the full website player.
+Press **A** to reveal the controls. From the center, press **Up** for Go Back, **Right** for Follow or **Down** for More. Move right from More to change video quality or toggle live chat. The quality menu lists the options Twitch provides for that stream. **More → Twitch controls** opens the full website player.
 
-![The Lounge player with a live Minecraft stream and the pause button selected](docs/playing.jpg)
+![The live player with channel and stream information at the bottom left and actions at the bottom right](docs/playing.jpg)
+
+### Watch a past broadcast
+
+When you open a replay, use Left and Right on the timeline to move ten seconds at a time. Press **A** at the center to pause or resume.
+
+![A paused Twitch broadcast with the seek bar and elapsed time above the channel details](docs/replay.jpg)
 
 Screenshots show public Twitch content at the time of testing. Channels, games and artwork belong to their respective owners.
 
@@ -46,7 +52,8 @@ Screenshots show public Twitch content at the time of testing. Channels, games a
 | Open search while browsing | Y | / |
 | Toggle chat while watching | X | C |
 | Play or pause directly | View | Space |
-| Change volume with controls visible | Up / Down | Up / Down |
+| Adjust volume or mute the player | More → Volume or Mute | More → Volume or Mute |
+| Seek 10 seconds in a past broadcast | Left / Right on the timeline | Left / Right on the timeline |
 | Cycle featured channels, adjust live volume or seek 10 seconds in a past broadcast | LB / RB | Use on-screen controls |
 | Open Lounge settings | Menu | F10 |
 | Toggle fullscreen | Menu → Toggle fullscreen | F11 |
